@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>סרטון ערוך להעלאה</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#fffafb; --panel:#ffffff; --text:#1e2a31; --muted:#6c808c; --border:#fbd9e4;
+    --rose:#d14175; --rose-dark:#ae2f5f; --rose-tint:#fef1f5;
+    --mint-tint:#f0faf5; --mint-dark:#317255;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100dvh;background:linear-gradient(135deg,#fffafb 0%,#fde1ea 100%);font-family:'Open Sans','Rubik',sans-serif;color:var(--text);padding:28px 16px 60px;direction:rtl}
+  h1{font-family:'Rubik',sans-serif;letter-spacing:-0.01em}
+  #wrap{max-width:480px;margin:0 auto}
+  .title{font-size:21px;margin:0 0 4px;color:var(--rose-dark);text-align:center}
+  .sub{color:var(--muted);font-size:13px;text-align:center;margin-bottom:22px;line-height:1.5}
+  .card{background:var(--panel);border:1.5px solid var(--border);border-radius:16px;padding:18px;box-shadow:0 1px 4px rgba(30,42,49,.06)}
+  label{display:block;font:700 13px 'Rubik',sans-serif;color:var(--rose-dark);margin:0 0 6px}
+  textarea{width:100%;border:1.5px solid var(--border);border-radius:10px;padding:10px;font:inherit;font-size:14px;resize:vertical;background:#fff;color:var(--text);margin-bottom:16px}
+  textarea#link{height:50px}
+  textarea#desc{height:110px}
+  button{width:100%;padding:12px;border-radius:12px;border:0;background:var(--rose-dark);color:#fff;font:700 15px 'Rubik',sans-serif;cursor:pointer}
+  button[disabled]{opacity:.55;cursor:default}
+  .st{min-height:18px;font-size:13px;text-align:center;font-weight:600;margin:10px 0 0}
+  .st.ok{color:var(--mint-dark)} .st.err{color:var(--rose-dark)} .st.wait{color:var(--rose-dark)}
+  .lock{max-width:420px;margin:80px auto;text-align:center;color:var(--muted);font-size:14px;padding:0 16px}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <h1 class="title">סרטון ערוך להעלאה</h1>
+  <p class="sub">הדביקו קישור לסרטון הערוך (לדוגמה קישור מגוגל דרייב) וכתבו את התיאור שיתפרסם איתו. חן תראה את זה בלוח התוכן ותתזמן אותו.</p>
+  <div id="main"></div>
+</div>
+<script type="module">
+import { $, getSecret, needKey, send } from './common.js';
+const k = getSecret(); const main = $('main');
+if (!k) { needKey(main); throw 0; }
+main.innerHTML = `<div class="card">
+  <label>קישור לסרטון</label>
+  <textarea id="link" placeholder="הדביקו כאן קישור לסרטון (למשל מגוגל דרייב)"></textarea>
+  <label>התיאור שיתפרסם</label>
+  <textarea id="desc" placeholder="מה כתוב/נאמר בסרטון, ומה ההנעה לפעולה"></textarea>
+  <button id="go">שליחה</button>
+  <p class="st" id="st"></p>
+</div>`;
+const link = $('link'), desc = $('desc'), btn = $('go'), st = $('st');
+const say = (msg, cls) => { st.textContent = msg; st.className = 'st ' + (cls || ''); };
+const sentKey = 'henlinks-edited-sent';
+const sent = () => { try { return new Set(JSON.parse(localStorage.getItem(sentKey) || '[]')); } catch (e) { return new Set(); } };
+const remember = id => { try { const s = sent(); s.add(id); localStorage.setItem(sentKey, JSON.stringify([...s].slice(-200))); } catch (e) {} };
+btn.onclick = async () => {
+  const videoLink = link.value.trim(), text = desc.value.trim();
+  if (!videoLink) { say('צריך להדביק קישור לסרטון', 'err'); return; }
+  if (!text) { say('צריך לכתוב את התיאור שיתפרסם', 'err'); return; }
+  const id = (videoLink + '|' + text).toLowerCase();
+  if (sent().has(id)) { say('זה כבר נשלח', 'err'); return; }
+  btn.disabled = true; say('שולח…', 'wait');
+  try {
+    await send(k, { box: 'edited-ready', text, videoLink });
+    remember(id); link.value = ''; desc.value = ''; say('נשלח! חן תראה את זה בקרוב', 'ok');
+  } catch (e) { say('לא הצלחתי לשלוח, נסו שוב', 'err'); }
+  btn.disabled = false;
+};
+</script>
+</body>
+</html>
