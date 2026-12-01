@@ -125,6 +125,12 @@
   .next-meet .nm-btn{margin:12px 4px 0;}
   .next-meet .nm-row{display:flex;gap:8px;justify-content:center;align-items:stretch;margin-top:12px;}
   .next-meet .nm-row .nm-btn{flex:1 1 0;min-width:0;margin:0;padding:10px 8px;font-size:13px;line-height:1.35;display:flex;align-items:center;justify-content:center;text-align:center;}
+  .item{background:var(--panel);border:1.5px solid #fbd9e4;border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(30,42,49,.05);}
+  .item-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;}
+  .item .cmd{font-family:'Rubik',sans-serif;font-weight:700;font-size:16px;color:var(--rose-dark);}
+  .copy-btn{flex-shrink:0;width:36px;height:36px;border-radius:50%;border:none;background:var(--rose-dark);color:#fff;font-size:18px;font-weight:700;cursor:pointer;line-height:1;}
+  .copy-btn.copied{background:var(--mint-dark);}
+  .item .box{background:var(--rose-tint);border:1px solid #fbd9e4;border-radius:10px;padding:12px 14px;font-size:13.5px;line-height:1.7;white-space:pre-wrap;overflow-wrap:break-word;}
 </style>
 </head>
 <body>
@@ -182,10 +188,6 @@
         <span class="icon"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M3 4h2l2.2 11.2a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.6L21 8H6"/></svg></span>
         <span class="label">מערכת הזמנות (טוני)</span>
       </a>
-      <a class="card c-rose" href="hani-shortcuts.html">
-        <span class="icon"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10Z"/></svg></span>
-        <span class="label">הקיצורים של חני<span class="chip">הודעות מוכנות להעתקה</span></span>
-      </a>
       <a class="card shortcuts-card" href="index.html">
         <span class="icon"><svg viewBox="0 0 24 24"><path d="M11 2 2 13h7l-1 9 10-13h-7l1-9z"/></svg></span>
         <span class="label">קיצורי הצוות<span class="chip">כל הקישורים של הצוות</span></span>
@@ -210,6 +212,26 @@
       </a>
     </div>
   </div>
+
+  <div class="group" id="hani-shortcuts">
+    <div class="group-title" style="color:var(--rose-dark)"><span class="dot" style="background:var(--rose-dark)"></span>הודעות מוכנות להעתקה (לחיצה על העיגול מעתיקה)</div>
+    <div id="hani-list"></div>
+  </div>
+  <script src="hani-shortcuts-data.js"></script>
+  <script>
+  HANI_ITEMS.forEach(function(it){
+    var d=document.createElement('div');d.className='item';
+    d.innerHTML='<div class="item-head"><span class="cmd"></span><button class="copy-btn" type="button" aria-label="העתקה">+</button></div><div class="box"></div>';
+    d.querySelector('.cmd').textContent=it.cmd;d.querySelector('.box').textContent=it.text;
+    var btn=d.querySelector('button');
+    btn.onclick=function(){
+      var done=function(){btn.textContent='✓';btn.classList.add('copied');setTimeout(function(){btn.textContent='+';btn.classList.remove('copied');},1500);};
+      var old=function(){var t=document.createElement('textarea');t.value=it.text;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();done();};
+      if(navigator.clipboard)navigator.clipboard.writeText(it.text).then(done,old);else old();
+    };
+    document.getElementById('hani-list').appendChild(d);
+  });
+  </script>
 
   <div class="footer-note">דף פרטי לחני, לא מיועד לשיתוף פומבי</div>
 </div>
