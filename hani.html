@@ -132,6 +132,16 @@
   .copy-btn.copied{background:var(--mint-dark);}
   .item .box{background:var(--rose-tint);border:1px solid #fbd9e4;border-radius:10px;padding:12px 14px;font-size:13.5px;line-height:1.7;white-space:pre-wrap;overflow-wrap:break-word;}
 </style>
+<style id="rect-cards">
+/* 1.12.26 (חן): מלבנים נמוכים במקום ריבועים, פחות גלילה */
+html body .grid,html body .grid.grid-3,html body .grid.big{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:auto!important;gap:8px!important}
+html body .grid .card{flex-direction:row!important;aspect-ratio:auto!important;height:auto!important;min-height:56px!important;justify-content:flex-start!important;align-items:center!important;text-align:right!important;gap:9px!important;padding:8px 10px!important;border-radius:14px!important}
+html body .grid .card .icon{flex:0 0 auto!important;width:34px!important;height:34px!important;border-radius:10px!important}
+html body .grid .card .icon svg{width:20px!important;height:20px!important}
+html body .grid .card .label{min-width:0;font-size:13px!important;line-height:1.3!important}
+html body .grid .card .chip{font-size:10.5px!important;margin-top:1px!important}
+html body .grid .card.wide,html body .grid .card:last-child:nth-child(odd){grid-column:1/-1!important}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute">
