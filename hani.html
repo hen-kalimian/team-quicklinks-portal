@@ -223,6 +223,49 @@ html body .grid .card.wide,html body .grid .card:last-child:nth-child(odd){grid-
     </div>
   </div>
 
+  <div class="group" id="group-msgs">
+    <div class="group-title" style="color:var(--rose-dark)"><span class="dot" style="background:var(--rose-dark)"></span>הודעות לקבוצות הוואטסאפ (לחיצה על העיגול מעתיקה)</div>
+    <div id="group-list"><div class="item"><div class="box">טוענת את ההודעות...</div></div></div>
+  </div>
+  <script>
+  (function(){
+    var BASE='https://hen-kalimian.github.io/writing-games/hani-message/';
+    var GROUP={club:'מועדון האימהות',prep:"הכנה לכיתה א' ולימוד קריאה",train:'תוכנית ההכשרה'};
+    var DAYS=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
+    var list=document.getElementById('group-list');
+    function today(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jerusalem'}).format(new Date());}
+    function dayText(d){var x=new Date(d+'T12:00:00Z');return 'יום '+DAYS[x.getUTCDay()]+', '+d.split('-').reverse().slice(0,2).join('.');}
+    function copy(text,btn){
+      var done=function(){btn.textContent='✓';btn.classList.add('copied');setTimeout(function(){btn.textContent='+';btn.classList.remove('copied');},1500);};
+      var old=function(){var t=document.createElement('textarea');t.value=text;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();done();};
+      if(navigator.clipboard)navigator.clipboard.writeText(text).then(done,old);else old();
+    }
+    function card(title,text,ok,note){
+      var d=document.createElement('div');d.className='item';
+      d.innerHTML='<div class="item-head"><span class="cmd"></span><button class="copy-btn" type="button" aria-label="העתקה">+</button></div><div class="box"></div>';
+      d.querySelector('.cmd').textContent=title;d.querySelector('.box').textContent=text;
+      var b=d.querySelector('button');
+      if(ok){b.onclick=function(){copy(text,b);};}
+      else{b.disabled=true;b.style.opacity='.35';b.style.cursor='default';var n=document.createElement('div');n.style.cssText='font-size:13px;color:#a1204a;font-weight:600;margin-bottom:8px';n.textContent=note;d.insertBefore(n,d.querySelector('.box'));}
+      return d;
+    }
+    fetch(BASE+'messages.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){
+      var t=today(),all=(j.messages||[]).filter(function(m){return m.forDate>=t;}).sort(function(a,b){return a.forDate.localeCompare(b.forDate);});
+      var dates=[];all.forEach(function(m){if(dates.indexOf(m.forDate)<0)dates.push(m.forDate);});
+      dates=dates.slice(0,5);list.textContent='';
+      if(!dates.length){list.appendChild(card('אין כרגע הודעה','כשתהיה הודעה חדשה היא תופיע כאן.',true));return;}
+      dates.forEach(function(d){
+        all.filter(function(m){return m.forDate===d;}).forEach(function(m){
+          var k=m.kind==='prep'?'prep':m.kind==='wednesday'?'train':'club';
+          var title=GROUP[k]+' · '+dayText(d)+(d===t?' (היום)':'');
+          list.appendChild(card(title,m.text,m.approved,'ממתינה לאישור של חן. אל תעתיקי עדיין.'));
+          if(m.poll&&m.poll.length&&m.approved)list.appendChild(card('סקר בקבוצה: '+GROUP[k]+' (בחירה אחת)',m.poll.join(String.fromCharCode(10)),true));
+        });
+      });
+    }).catch(function(){list.textContent='';var a=document.createElement('a');a.className='nm-btn';a.href=BASE;a.target='_blank';a.rel='noopener';a.textContent='ההודעות לא נטענו, לפתיחה בדף ההעתקה';list.appendChild(a);});
+  })();
+  </script>
+
   <div class="group" id="hani-shortcuts">
     <div class="group-title" style="color:var(--rose-dark)"><span class="dot" style="background:var(--rose-dark)"></span>הודעות מוכנות להעתקה (לחיצה על העיגול מעתיקה)</div>
     <div id="hani-list"></div>
