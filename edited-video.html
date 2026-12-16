@@ -26,6 +26,10 @@
   textarea#desc{height:110px}
   button{width:100%;padding:12px;border-radius:12px;border:0;background:var(--rose-dark);color:#fff;font:700 15px 'Rubik',sans-serif;cursor:pointer}
   button[disabled]{opacity:.55;cursor:default}
+  .help{margin:0 0 16px;border:1.5px dashed var(--border);border-radius:12px;background:#FDE1EA;padding:10px 12px;font-size:13.5px;line-height:1.55}
+  .help summary{font:700 13.5px 'Rubik',sans-serif;color:var(--rose-dark);cursor:pointer;text-align:center;list-style:none}
+  .help summary::-webkit-details-marker{display:none}
+  .help ol{margin:8px 0 2px;padding-inline-start:20px}.help li{margin:3px 0}.help a{color:var(--rose-dark);font-weight:700}
   .st{min-height:18px;font-size:13px;text-align:center;font-weight:600;margin:10px 0 0}
   .st.ok{color:var(--mint-dark)} .st.err{color:var(--rose-dark)} .st.wait{color:var(--rose-dark)}
   .lock{max-width:420px;margin:80px auto;text-align:center;color:var(--muted);font-size:14px;padding:0 16px}
@@ -43,7 +47,16 @@ const k = getSecret(); const main = $('main');
 if (!k) { needKey(main); throw 0; }
 main.innerHTML = `<div class="card">
   <label>קישור לתוכן</label>
-  <textarea id="link" placeholder="הדביקו כאן קישור לסרטון (למשל מגוגל דרייב)"></textarea>
+  <details class="help"><summary>📎 אין קישור מ-iCloud? כך תיצרו קישור באיכות מלאה</summary>
+    <ol>
+      <li>שמרו את הסרטון בקבצים: בגלריה לחצו על שיתוף ואז על "שמירה בקבצים". כך הוא נשאר באיכות המקורית.</li>
+      <li>היכנסו מהטלפון לאתר <a href="https://wetransfer.com" target="_blank" rel="noopener">wetransfer.com</a>. הוא חינמי, ולא צריך אפליקציה.</li>
+      <li>לחצו על הפלוס, בחרו "בחירת קובץ" (לא ספריית התמונות) ואז את הסרטון ששמרתם.</li>
+      <li>בשלוש הנקודות בחרו "Get transfer link" ולחצו Transfer. אם האתר מבקש מייל, כתבו אותו והקלידו את הקוד שנשלח אליו.</li>
+      <li>בסיום העתיקו את הקישור והדביקו אותו כאן למטה. בלילה הסרטון יורד אלינו באיכות מלאה.</li>
+    </ol>
+  </details>
+  <textarea id="link" placeholder="הדביקו כאן קישור לסרטון (גוגל דרייב, iCloud או WeTransfer)"></textarea>
   <label>התיאור שיתפרסם</label>
   <textarea id="desc" placeholder="מה כתוב/נאמר בסרטון, ומה ההנעה לפעולה"></textarea>
   <button id="go">שליחה</button>
