@@ -51,11 +51,13 @@ main.innerHTML = `<div class="card">
   <div class="att"><label class="pick">📎 או צרפו קובץ<input type="file" id="file"></label><span class="fn" id="fn"></span></div>
   <label>התיאור שיתפרסם</label>
   <textarea id="desc" placeholder="מה כתוב/נאמר בסרטון, ומה ההנעה לפעולה"></textarea>
+  <p id="cnt" style="margin:-10px 0 14px;font-size:13px;color:#8a6d7a">התיאור צריך להיות מלא, לפחות 30 תווים (לא רק כותרת).</p>
   <button id="go">שליחה</button>
   <div class="bar" id="bar"><i></i></div>
   <p class="st" id="st"></p>
 </div>`;
 const link = $('link'), desc = $('desc'), btn = $('go'), st = $('st'), fileIn = $('file'), fn = $('fn'), bar = $('bar');
+const cnt = $('cnt'); desc.oninput = () => { const n = desc.value.trim().length; cnt.textContent = n >= 30 ? 'מצוין, התיאור מלא.' : 'התיאור צריך להיות מלא, לפחות 30 תווים (לא רק כותרת). עכשיו: ' + n; cnt.style.color = n >= 30 ? '#2e8b6a' : '#8a6d7a'; };
 const mb = n => n >= 1e9 ? (n / 1e9).toFixed(1) + ' GB' : Math.max(1, Math.round(n / 1e6)) + ' MB';
 fileIn.onchange = () => { const f = fileIn.files[0]; fn.textContent = f ? f.name + ' (' + mb(f.size) + ')' : ''; };
 // אטב (חן, 16.12.26): הקובץ עולה ישר לתיקייה "העלאות מלני" בדרייב של חן, באיכות מלאה, דרך כרטיס העלאה חד פעמי (up.enc, מוצפן במפתח של לני)
@@ -92,6 +94,7 @@ btn.onclick = async () => {
   let videoLink = link.value.trim(); const text = desc.value.trim(), f = fileIn.files[0];
   if (!videoLink && !f) { say('צריך להדביק קישור או לצרף קובץ', 'err'); return; }
   if (!text) { say('צריך לכתוב את התיאור שיתפרסם', 'err'); return; }
+  if (text.length < 30) { say('התיאור קצר מדי: כתבו תיאור מלא של לפחות 30 תווים (עכשיו ' + text.length + '), לא רק כותרת', 'err'); return; }
   const id = (videoLink + '|' + (f ? f.name + f.size : '') + '|' + text).toLowerCase();
   if (sent().has(id)) { say('זה כבר נשלח', 'err'); return; }
   btn.disabled = true; say('שולח…', 'wait');
