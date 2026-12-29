@@ -33,79 +33,127 @@
   .st{min-height:18px;font-size:13px;text-align:center;font-weight:600;margin:10px 0 0}
   .st.ok{color:var(--mint-dark)} .st.err{color:var(--rose-dark)} .st.wait{color:var(--rose-dark)}
   .lock{max-width:420px;margin:80px auto;text-align:center;color:var(--muted);font-size:14px;padding:0 16px}
+.card + .card{margin-top:20px}
+  .card h2{font:700 18px 'Rubik',sans-serif;color:var(--rose-dark);text-align:center;margin:0 0 14px}
+  .card.ads{background:var(--mint-tint);border-color:#cfeadd}
+  .att{margin:0 0 14px}.att label.pick{font-size:15px;padding:11px 24px}
+  .att label.pick.off{opacity:.5;pointer-events:none}
+  .bar{height:14px}.bar i{transition:width .2s}
+  .up{width:100%;text-align:center;font-weight:600;font-size:14px;color:var(--rose-dark);min-height:20px}
+  .up.ok{color:var(--mint-dark);background:#e3f5ec;border-radius:10px;padding:9px}
+  .cnt{margin:-10px 0 14px;font-size:13px;color:#8a6d7a}
+  textarea.link{height:50px}textarea.desc{height:110px}
+  .hist{margin:14px 0 0;padding:12px 0 0;border-top:1px solid var(--border);list-style:none;font-size:13px;line-height:1.6}
+  .up:empty,.fn:empty,.st:empty{display:none}
+  .hist:empty{display:none}.hist li{color:var(--mint-dark);word-break:break-word}
 </style>
 </head>
 <body>
 <div id="wrap">
   <h1 class="title">העלאת תוכן</h1>
-  <p class="sub">הדביקו קישור לסרטון, לפני עריכה או אחרי עריכה (לדוגמה קישור מגוגל דרייב), וכתבו את התיאור שיתפרסם איתו. בלילה הסרטון יוכן, ובבוקר הוא יחכה לחן לבדיקה.</p>
+  <p class="sub">בחרו סרטון וחכו עד שיופיע "הקובץ נקלט". אחר כך כתבו את הטקסט ולחצו על שליחה.</p>
   <div id="main"></div>
 </div>
 <script type="module">
 import { $, getSecret, needKey, send, loadEnc } from './common.js';
 const k = getSecret(); const main = $('main');
 if (!k) { needKey(main); throw 0; }
-main.innerHTML = `<div class="card">
-  <label>קישור לתוכן</label>
-  <textarea id="link" placeholder="הדביקו כאן קישור לסרטון (למשל מגוגל דרייב)"></textarea>
-  <div class="att"><label class="pick">📎 או צרפו קובץ<input type="file" id="file"></label><span class="fn" id="fn"></span></div>
-  <label>התיאור שיתפרסם</label>
-  <textarea id="desc" placeholder="מה כתוב/נאמר בסרטון, ומה ההנעה לפעולה"></textarea>
-  <p id="cnt" style="margin:-10px 0 14px;font-size:13px;color:#8a6d7a">התיאור צריך להיות מלא, לפחות 30 תווים (לא רק כותרת).</p>
-  <button id="go">שליחה</button>
-  <div class="bar" id="bar"><i></i></div>
-  <p class="st" id="st"></p>
-</div>`;
-const link = $('link'), desc = $('desc'), btn = $('go'), st = $('st'), fileIn = $('file'), fn = $('fn'), bar = $('bar');
-const cnt = $('cnt'); desc.oninput = () => { const n = desc.value.trim().length; cnt.textContent = n >= 30 ? 'מצוין, התיאור מלא.' : 'התיאור צריך להיות מלא, לפחות 30 תווים (לא רק כותרת). עכשיו: ' + n; cnt.style.color = n >= 30 ? '#2e8b6a' : '#8a6d7a'; };
+// חן, 29.12.26: שתי תיבות (אורגני וממומן), סרגל העלאה, "הקובץ נקלט" ורק אז שליחה.
+// edited-ready = המתזמן האורגני, leni-ad = מודעה שמחכה לאישור של חן. שמות התיבות מוכרים ל-hen-links-agent/inbox.mjs.
+const BOXES = [
+  { id: 'org', box: 'edited-ready', title: 'סרטונים אורגניים', label: 'התיאור שיתפרסם', ph: 'מה כתוב/נאמר בסרטון, ומה ההנעה לפעולה', min: 30 },
+  { id: 'ads', box: 'leni-ad', title: 'סרטונים לממומן', label: 'הטקסט למודעה', ph: 'הטקסט של המודעה, או כמה מילים על מה הסרטון', min: 10 },
+];
+const ls = { get(n, d) { try { return JSON.parse(localStorage.getItem(n)) ?? d; } catch (e) { return d; } }, set(n, v) { try { localStorage.setItem(n, JSON.stringify(v)); } catch (e) {} } };
 const mb = n => n >= 1e9 ? (n / 1e9).toFixed(1) + ' GB' : Math.max(1, Math.round(n / 1e6)) + ' MB';
-fileIn.onchange = () => { const f = fileIn.files[0]; fn.textContent = f ? f.name + ' (' + mb(f.size) + ')' : ''; };
-// אטב (חן, 16.12.26): הקובץ עולה ישר לתיקייה "העלאות מלני" בדרייב של חן, באיכות מלאה, דרך כרטיס העלאה חד פעמי (up.enc, מוצפן במפתח של לני)
-const usedKey = 'henlinks-slot-used';
-const used = () => { try { return JSON.parse(localStorage.getItem(usedKey) || '[]'); } catch (e) { return []; } };
-const markUsed = u => { try { localStorage.setItem(usedKey, JSON.stringify([...used(), u].slice(-50))); } catch (e) {} };
-async function upload(f) {
+const wait = ms => new Promise(z => setTimeout(z, ms));
+// הקובץ עולה ישר לתיקייה "העלאות מלני" בדרייב של חן, באיכות מלאה, דרך כרטיס העלאה חד פעמי (up.enc, מוצפן במפתח של לני)
+const usedKey = 'henlinks-slot-used', taken = new Set();
+const markUsed = u => { taken.add(u); ls.set(usedKey, [...ls.get(usedKey, []), u].slice(-50)); };
+const put = (u, range, body, onp) => new Promise((ok, no) => {
+  const x = new XMLHttpRequest(); x.open('PUT', u); x.timeout = 300000; x.setRequestHeader('Content-Range', range);
+  if (onp) x.upload.onprogress = e => onp(e.loaded);
+  x.onload = () => ok({ status: x.status, range: x.getResponseHeader('range'), text: x.responseText }); x.onerror = x.ontimeout = () => no(new Error('net')); x.send(body || null);
+});
+const next = r => r.range ? +r.range.split('-')[1] + 1 : 0;
+async function upload(f, onPct) {
   const { slots } = await loadEnc(k, 'up.enc');
-  const list = slots.filter(u => !used().includes(u)).sort(() => Math.random() - .5);
-  for (const u of list) {
-    const probe = await fetch(u, { method: 'PUT', headers: { 'Content-Range': 'bytes */*' } }).catch(() => null);
-    if (!probe || probe.status !== 308 || probe.headers.get('range')) { markUsed(u); continue; }
+  const old = ls.get(usedKey, []);
+  for (const u of slots.filter(u => !old.includes(u)).sort(() => Math.random() - .5)) {
+    if (taken.has(u)) continue; taken.add(u);
+    const probe = await put(u, 'bytes */*').catch(() => null);
+    if (!probe) { taken.delete(u); throw new Error('net'); }
     markUsed(u);
+    if (probe.status !== 308 || probe.range) continue;
     const CH = 8 * 1024 * 1024; let pos = 0, tries = 0;
-    bar.style.display = 'block';
+    const done = r => { const j = JSON.parse(r.text); if (j.size && +j.size !== f.size) throw new Error('size'); return j.id; };
     while (true) {
-      const end = Math.min(pos + CH, f.size);
-      let r;
-      try { r = await fetch(u, { method: 'PUT', headers: { 'Content-Range': 'bytes ' + pos + '-' + (end - 1) + '/' + f.size }, body: f.slice(pos, end) }); }
-      catch (e) { if (++tries > 6) throw e; await new Promise(z => setTimeout(z, 3000)); const q = await fetch(u, { method: 'PUT', headers: { 'Content-Range': 'bytes */' + f.size } }).catch(() => null); const rg = q && q.headers.get('range'); pos = rg ? +rg.split('-')[1] + 1 : 0; continue; }
-      if (r.status === 200 || r.status === 201) { bar.firstChild.style.width = '100%'; return (await r.json()).id; }
+      const end = Math.min(pos + CH, f.size); let r;
+      try { r = await put(u, 'bytes ' + pos + '-' + (end - 1) + '/' + f.size, f.slice(pos, end), n => onPct(Math.min(99, Math.floor((pos + n) / f.size * 100)))); }
+      catch (e) {
+        if (++tries > 12) throw e;
+        onPct(null); await wait(Math.min(10000, 2000 * tries));
+        const q = await put(u, 'bytes */' + f.size).catch(() => null);
+        if (q && (q.status === 200 || q.status === 201)) return done(q);
+        if (q && q.status === 308) pos = next(q);
+        continue;
+      }
+      if (r.status === 200 || r.status === 201) return done(r);
       if (r.status !== 308) throw new Error('upload ' + r.status);
-      const rg = r.headers.get('range'); pos = rg ? +rg.split('-')[1] + 1 : 0; tries = 0;
-      bar.firstChild.style.width = Math.round(pos / f.size * 100) + '%'; say('מעלה… ' + Math.round(pos / f.size * 100) + '%', 'wait');
+      pos = next(r); tries = 0;
     }
   }
   throw new Error('no slot');
 }
-const say = (msg, cls) => { st.textContent = msg; st.className = 'st ' + (cls || ''); };
-const sentKey = 'henlinks-edited-sent';
-const sent = () => { try { return new Set(JSON.parse(localStorage.getItem(sentKey) || '[]')); } catch (e) { return new Set(); } };
-const remember = id => { try { const s = sent(); s.add(id); localStorage.setItem(sentKey, JSON.stringify([...s].slice(-200))); } catch (e) {} };
-btn.onclick = async () => {
-  let videoLink = link.value.trim(); const text = desc.value.trim(), f = fileIn.files[0];
-  if (!videoLink && !f) { say('צריך להדביק קישור או לצרף קובץ', 'err'); return; }
-  if (!text) { say('צריך לכתוב את התיאור שיתפרסם', 'err'); return; }
-  if (text.length < 30) { say('התיאור קצר מדי: כתבו תיאור מלא של לפחות 30 תווים (עכשיו ' + text.length + '), לא רק כותרת', 'err'); return; }
-  const id = (videoLink + '|' + (f ? f.name + f.size : '') + '|' + text).toLowerCase();
-  if (sent().has(id)) { say('זה כבר נשלח', 'err'); return; }
-  btn.disabled = true; say('שולח…', 'wait');
-  try {
-    let upName = '';
-    if (f) { say('מעלה… 0%', 'wait'); const fid = await upload(f); upName = f.name; if (!videoLink) videoLink = 'https://drive.google.com/file/d/' + fid + '/view'; }
-    await send(k, { box: 'edited-ready', text, videoLink, upName });
-    remember(id); link.value = ''; desc.value = ''; fileIn.value = ''; fn.textContent = ''; bar.style.display = 'none'; bar.firstChild.style.width = '0'; say('נשלח! חן תראה את זה בקרוב', 'ok');
-  } catch (e) { say(f && /no slot/.test(e.message) ? 'ההעלאה עמוסה כרגע, נסו שוב בעוד כמה שעות' : 'לא הצלחתי לשלוח, נסו שוב', 'err'); }
-  btn.disabled = false;
-};
+let busy = 0;
+addEventListener('beforeunload', e => { if (busy) { e.preventDefault(); e.returnValue = ''; } });
+for (const B of BOXES) {
+  const card = document.createElement('div'); card.className = 'card ' + B.id; card.id = 'card-' + B.id;
+  card.innerHTML = '<h2>' + B.title + '</h2>' +
+    '<div class="att"><label class="pick"><span class="pt">📎 בחירת סרטון</span><input type="file" class="file"></label><span class="fn"></span><div class="bar"><i></i></div><div class="up" aria-live="polite"></div></div>' +
+    '<label for="link-' + B.id + '">או קישור לסרטון</label><textarea class="link" id="link-' + B.id + '" placeholder="למשל קישור מגוגל דרייב"></textarea>' +
+    '<label for="desc-' + B.id + '">' + B.label + '</label><textarea class="desc" id="desc-' + B.id + '" placeholder="' + B.ph + '"></textarea><p class="cnt"></p>' +
+    '<button class="go">שליחה</button><p class="st" aria-live="polite"></p><ul class="hist"></ul>';
+  main.append(card);
+  const q = s => card.querySelector(s), link = q('.link'), desc = q('.desc'), btn = q('.go'), st = q('.st'), fileIn = q('.file'), pick = q('.pick'), fn = q('.fn'), bar = q('.bar'), up = q('.up'), cnt = q('.cnt'), hist = q('.hist');
+  const upKey = 'henlinks-up-' + B.id, txtKey = 'henlinks-txt-' + B.id, histKey = 'henlinks-hist-' + B.id;
+  let file = ls.get(upKey, null), uploading = false, sending = false;
+  const say = (m, c) => { st.textContent = m; st.className = 'st ' + (c || ''); };
+  const setUp = (m, c) => { up.textContent = m; up.className = 'up ' + (c || ''); };
+  const count = () => { const n = desc.value.trim().length; cnt.textContent = n >= B.min ? 'מצוין, הטקסט מלא.' : 'לפחות ' + B.min + ' תווים. עכשיו: ' + n; cnt.style.color = n >= B.min ? '#2e8b6a' : '#8a6d7a'; };
+  const refresh = () => { btn.disabled = uploading || sending || !(file || link.value.trim()); pick.classList.toggle('off', uploading || sending); fileIn.disabled = uploading || sending; q('.pt').textContent = file ? '📎 החלפת הסרטון' : '📎 בחירת סרטון'; };
+  const showFile = () => { if (!file) { fn.textContent = ''; bar.style.display = 'none'; setUp(''); return; } fn.textContent = file.name + ' (' + mb(file.size) + ')'; bar.style.display = 'block'; bar.firstChild.style.width = '100%'; setUp('✓ הקובץ נקלט. נשאר ללחוץ על שליחה', 'ok'); };
+  const showHist = () => { hist.replaceChildren(...ls.get(histKey, []).slice(-5).reverse().map(h => { const li = document.createElement('li'); li.textContent = '✓ נשלח ' + h.at + ': ' + h.name; return li; })); };
+  desc.value = ls.get(txtKey, '') || ''; desc.oninput = () => { ls.set(txtKey, desc.value); count(); say(''); }; link.oninput = refresh;
+  fileIn.onchange = async () => {
+    const f = fileIn.files[0]; if (!f) return;
+    if (!f.size) { setUp('הקובץ ריק, בחרו קובץ אחר'); return; }
+    file = null; ls.set(upKey, null); uploading = true; busy++; say(''); refresh();
+    fn.textContent = f.name + ' (' + mb(f.size) + ')'; bar.style.display = 'block'; bar.firstChild.style.width = '0'; setUp('הסרטון עולה… 0%');
+    let last = 0;
+    try {
+      const id = await upload(f, p => { if (p === null) { setUp('החיבור נקטע, ההעלאה ממשיכה מ-' + last + '%'); return; } last = p; bar.firstChild.style.width = p + '%'; setUp('הסרטון עולה… ' + p + '%. לא לסגור את הדף'); });
+      file = { id, name: f.name, size: f.size }; ls.set(upKey, file); showFile();
+    } catch (e) { bar.style.display = 'none'; setUp(/no slot/.test(e.message) ? 'ההעלאה עמוסה כרגע. הדביקו קישור, או נסו שוב בעוד כמה שעות' : 'הקובץ לא נקלט. בחרו אותו שוב'); }
+    fileIn.value = ''; uploading = false; busy--; refresh();
+  };
+  btn.onclick = async () => {
+    const text = desc.value.trim(), url = link.value.trim();
+    if (text.length < B.min) { say('הטקסט קצר מדי: כתבו לפחות ' + B.min + ' תווים (עכשיו ' + text.length + ')', 'err'); desc.focus(); return; }
+    const id = (B.box + '|' + (file ? file.id : url) + '|' + text).toLowerCase(), sent = ls.get('henlinks-edited-sent', []);
+    if (sent.includes(id)) { say('זה כבר נשלח', 'err'); return; }
+    sending = true; busy++; refresh(); say('שולח…', 'wait');
+    try {
+      await send(k, { box: B.box, text, videoLink: file ? 'https://drive.google.com/file/d/' + file.id + '/view' : url, upName: file ? file.name : '' });
+      ls.set('henlinks-edited-sent', [...sent, id].slice(-200));
+      const d = new Date(), z = n => String(n).padStart(2, '0');
+      ls.set(histKey, [...ls.get(histKey, []), { at: d.getDate() + '.' + (d.getMonth() + 1) + ' בשעה ' + z(d.getHours()) + ':' + z(d.getMinutes()), name: file ? file.name : text.slice(0, 40) }].slice(-20));
+      file = null; ls.set(upKey, null); ls.set(txtKey, ''); link.value = ''; desc.value = ''; count(); showFile(); showHist(); say('✓ נשלח והתקבל אצל חן', 'ok');
+    } catch (e) { say('השליחה לא הצליחה. הקובץ שמור, לחצו שוב על שליחה', 'err'); }
+    sending = false; busy--; refresh();
+  };
+  count(); showFile(); showHist(); refresh();
+}
 </script>
 </body>
 </html>
