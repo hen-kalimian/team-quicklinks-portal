@@ -45,6 +45,10 @@
   textarea.link{height:50px}textarea.desc{height:110px}
   .hist{margin:14px 0 0;padding:12px 0 0;border-top:1px solid var(--border);list-style:none;font-size:13px;line-height:1.6}
   .up:empty,.fn:empty,.st:empty{display:none}
+  .pv{display:none;flex-direction:column;align-items:center;gap:6px;width:100%}.pv.on{display:flex}
+  .pv video,.pv img{max-width:100%;max-height:340px;border-radius:12px;background:#000;display:block}
+  .pv p{margin:0;font-size:13px;text-align:center;color:var(--text)}
+  .hist li{display:flex;align-items:center;gap:10px;margin-bottom:8px}.hist img{width:54px;height:72px;object-fit:cover;border-radius:8px;flex:none}
   .hist:empty{display:none}.hist li{color:var(--mint-dark);word-break:break-word}
 </style>
 </head>
@@ -113,31 +117,46 @@ addEventListener('beforeunload', e => { if (busy) { e.preventDefault(); e.return
 for (const B of BOXES) {
   const card = document.createElement('div'); card.className = 'card ' + B.id; card.id = 'card-' + B.id;
   card.innerHTML = '<h2>' + B.title + '</h2>' +
-    '<div class="att"><label class="pick"><span class="pt">📎 בחירת סרטון</span><input type="file" class="file"></label><span class="fn"></span><div class="bar"><i></i></div><div class="up" aria-live="polite"></div></div>' +
+    '<div class="att"><label class="pick"><span class="pt">📎 בחירת סרטון</span><input type="file" class="file"></label><span class="fn"></span><div class="bar"><i></i></div><div class="up" aria-live="polite"></div><div class="pv"></div></div>' +
     '<label for="link-' + B.id + '">או קישור לסרטון</label><textarea class="link" id="link-' + B.id + '" placeholder="למשל קישור מגוגל דרייב"></textarea>' +
     '<label for="desc-' + B.id + '">' + B.label + '</label><textarea class="desc" id="desc-' + B.id + '" placeholder="' + B.ph + '"></textarea><p class="cnt"></p>' +
     '<button class="go">שליחה</button><p class="st" aria-live="polite"></p><ul class="hist"></ul>';
   main.append(card);
-  const q = s => card.querySelector(s), link = q('.link'), desc = q('.desc'), btn = q('.go'), st = q('.st'), fileIn = q('.file'), pick = q('.pick'), fn = q('.fn'), bar = q('.bar'), up = q('.up'), cnt = q('.cnt'), hist = q('.hist');
+  const q = s => card.querySelector(s), link = q('.link'), desc = q('.desc'), btn = q('.go'), st = q('.st'), fileIn = q('.file'), pick = q('.pick'), fn = q('.fn'), bar = q('.bar'), up = q('.up'), cnt = q('.cnt'), hist = q('.hist'), pv = q('.pv');
   const upKey = 'henlinks-up-' + B.id, txtKey = 'henlinks-txt-' + B.id, histKey = 'henlinks-hist-' + B.id;
   let file = ls.get(upKey, null), uploading = false, sending = false;
   const say = (m, c) => { st.textContent = m; st.className = 'st ' + (c || ''); };
   const setUp = (m, c) => { up.textContent = m; up.className = 'up ' + (c || ''); };
   const count = () => { const n = desc.value.trim().length; cnt.textContent = n >= B.min ? 'מצוין, הטקסט מלא.' : 'לפחות ' + B.min + ' תווים. עכשיו: ' + n; cnt.style.color = n >= B.min ? '#2e8b6a' : '#8a6d7a'; };
   const refresh = () => { btn.disabled = uploading || sending || !(file || link.value.trim()); pick.classList.toggle('off', uploading || sending); fileIn.disabled = uploading || sending; q('.pt').textContent = file ? '📎 החלפת הסרטון' : '📎 בחירת סרטון'; };
-  const showFile = () => { if (!file) { fn.textContent = ''; bar.style.display = 'none'; setUp(''); return; } fn.textContent = file.name + ' (' + mb(file.size) + ')'; bar.style.display = 'block'; bar.firstChild.style.width = '100%'; setUp('✓ הקובץ נקלט. נשאר ללחוץ על שליחה', 'ok'); };
-  const showHist = () => { hist.replaceChildren(...ls.get(histKey, []).slice(-5).reverse().map(h => { const li = document.createElement('li'); li.textContent = '✓ נשלח ' + h.at + ': ' + h.name; return li; })); };
+  const showFile = () => { if (!file) { fn.textContent = ''; bar.style.display = 'none'; setUp(''); return; } fn.textContent = file.name + ' (' + mb(file.size) + ')'; bar.style.display = 'block'; bar.firstChild.style.width = '100%'; setUp('✓ הקובץ נקלט. בדקו שזה הסרטון הנכון ולחצו על שליחה', 'ok'); };
+  // לני, 29.12.26: לראות שזה הסרטון הנכון. הניגון מהקובץ שבמכשיר (בדרייב הוא פרטי), והתמונה נשמרת בדפדפן גם אחרי רענון ושליחה
+  let thumb = '', blob = '';
+  const clearPv = () => { pv.replaceChildren(); pv.className = 'pv'; if (blob) URL.revokeObjectURL(blob); blob = ''; thumb = ''; };
+  const note = t => { const e = document.createElement('p'); e.textContent = t; return e; };
+  const len = d => Math.floor(d / 60) + ':' + String(Math.round(d % 60)).padStart(2, '0');
+  const showThumb = src => { const i = new Image(); i.src = src; i.alt = 'תמונה מהסרטון'; pv.replaceChildren(note('זה הסרטון שהעליתם:'), i); pv.className = 'pv on'; };
+  const preview = f => {
+    clearPv(); blob = URL.createObjectURL(f); const mine = blob;
+    const v = document.createElement('video'), cap = note('בדקו שזה הסרטון הנכון'); v.controls = v.muted = v.playsInline = true; v.preload = 'auto';
+    const bad = () => { if (blob === mine && !thumb) pv.replaceChildren(note('אי אפשר להציג את הסרטון במכשיר הזה. בדקו לפי שם הקובץ' + (v.duration > 0 ? ' והאורך: ' + len(v.duration) : ''))); };
+    v.onerror = bad;
+    v.onloadedmetadata = () => { if (blob !== mine) return; if (!v.videoWidth) { bad(); return; } cap.textContent = 'בדקו שזה הסרטון הנכון (אורך ' + len(v.duration) + ')'; v.currentTime = Math.min(1, v.duration / 3); };
+    v.onseeked = () => { if (thumb || blob !== mine) return; try { const c = document.createElement('canvas'); c.width = 240; c.height = Math.round(240 * v.videoHeight / v.videoWidth); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); thumb = c.toDataURL('image/jpeg', .6); if (file) { file.thumb = thumb; ls.set(upKey, file); } } catch (e) {} v.muted = false; };
+    v.src = blob; pv.replaceChildren(cap, v); pv.className = 'pv on';
+  };
+  const showHist = () => { hist.replaceChildren(...ls.get(histKey, []).slice(-5).reverse().map(h => { const li = document.createElement('li'); if (h.thumb) { const i = new Image(); i.src = h.thumb; i.alt = 'תמונה מהסרטון'; li.append(i); } const t = document.createElement('span'); t.textContent = '✓ נשלח ' + h.at + ': ' + h.name; li.append(t); return li; })); };
   desc.value = ls.get(txtKey, '') || ''; desc.oninput = () => { ls.set(txtKey, desc.value); count(); say(''); }; link.oninput = refresh;
   fileIn.onchange = async () => {
     const f = fileIn.files[0]; if (!f) return;
     if (!f.size) { setUp('הקובץ ריק, בחרו קובץ אחר'); return; }
     file = null; ls.set(upKey, null); uploading = true; busy++; say(''); refresh();
-    fn.textContent = f.name + ' (' + mb(f.size) + ')'; bar.style.display = 'block'; bar.firstChild.style.width = '0'; setUp('הסרטון עולה… 0%');
+    fn.textContent = f.name + ' (' + mb(f.size) + ')'; bar.style.display = 'block'; bar.firstChild.style.width = '0'; setUp('הסרטון עולה… 0%'); preview(f);
     let last = 0;
     try {
       const id = await upload(f, p => { if (p === null) { setUp('החיבור נקטע, ההעלאה ממשיכה מ-' + last + '%'); return; } last = p; bar.firstChild.style.width = p + '%'; setUp('הסרטון עולה… ' + p + '%. לא לסגור את הדף'); });
-      file = { id, name: f.name, size: f.size }; ls.set(upKey, file); showFile();
-    } catch (e) { bar.style.display = 'none'; setUp(/no slot/.test(e.message) ? 'ההעלאה עמוסה כרגע. הדביקו קישור, או נסו שוב בעוד כמה שעות' : 'הקובץ לא נקלט. בחרו אותו שוב'); }
+      file = { id, name: f.name, size: f.size, thumb }; ls.set(upKey, file); showFile();
+    } catch (e) { clearPv(); fn.textContent = ''; bar.style.display = 'none'; setUp(/no slot/.test(e.message) ? 'ההעלאה עמוסה כרגע. הדביקו קישור, או נסו שוב בעוד כמה שעות' : 'הקובץ לא נקלט. בחרו אותו שוב'); }
     fileIn.value = ''; uploading = false; busy--; refresh();
   };
   btn.onclick = async () => {
@@ -150,12 +169,13 @@ for (const B of BOXES) {
       await send(k, { box: B.box, text, videoLink: file ? 'https://drive.google.com/file/d/' + file.id + '/view' : url, upName: file ? file.name : '' });
       ls.set('henlinks-edited-sent', [...sent, id].slice(-200));
       const d = new Date(), z = n => String(n).padStart(2, '0');
-      ls.set(histKey, [...ls.get(histKey, []), { at: d.getDate() + '.' + (d.getMonth() + 1) + ' בשעה ' + z(d.getHours()) + ':' + z(d.getMinutes()), name: file ? file.name : text.slice(0, 40) }].slice(-20));
-      file = null; ls.set(upKey, null); ls.set(txtKey, ''); link.value = ''; desc.value = ''; count(); showFile(); showHist(); say('✓ נשלח והתקבל אצל חן', 'ok');
+      ls.set(histKey, [...ls.get(histKey, []), { at: d.getDate() + '.' + (d.getMonth() + 1) + ' בשעה ' + z(d.getHours()) + ':' + z(d.getMinutes()), name: file ? file.name : text.slice(0, 40), thumb: file ? file.thumb : '' }].slice(-8));
+      file = null; ls.set(upKey, null); clearPv(); ls.set(txtKey, ''); link.value = ''; desc.value = ''; count(); showFile(); showHist(); say('✓ נשלח והתקבל אצל חן', 'ok');
     } catch (e) { say('השליחה לא הצליחה. הקובץ שמור, לחצו שוב על שליחה', 'err'); }
     sending = false; busy--; refresh();
   };
   count(); showFile(); showHist(); refresh();
+  if (file && file.thumb) showThumb(file.thumb);
 }
 </script>
 </body>
