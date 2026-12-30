@@ -3,8 +3,8 @@ const CLIENT_ID = '058da38e-a911-4b84-876e-e5efedfa9ae9', COL = 'HenInbox';
 const store = { get(k, d) { try { return localStorage.getItem(k) || d } catch (e) { return d } }, set(k, v) { try { localStorage.setItem(k, v) } catch (e) {} } };
 export const $ = id => document.getElementById(id);
 export function getSecret() {
-  let s = (location.hash.match(/k=([\w-]+)/) || [])[1] || store.get('henlinks-k', '');
-  if (s) { store.set('henlinks-k', s); if (!location.hash) history.replaceState(null, '', location.pathname + location.search + '#k=' + s); carry(s); }
+  let s = (location.hash.match(/k=([\w-]+)/) || [])[1] || store.get('leni-k', '') || store.get('henlinks-k', '');
+  if (s) { store.set('leni-k', s); if (!location.hash) history.replaceState(null, '', location.pathname + location.search + '#k=' + s); carry(s); }
   return s;
 }
 export function needKey(main) { main.innerHTML = '<div class="lock">הדף נפתח רק מהקישור האישי ששלחתי לך.</div>'; }
