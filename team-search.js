@@ -78,7 +78,7 @@
     function row(e){var r=el('div','ts-r'),u=e.url||(e.kind==='text'&&e.image?e.image:''),b=el(u?'a':'div','ts-b');if(u){b.href=u;if(!/^(flow|index|shortcuts|hani)\.html/.test(u)){b.target='_blank';b.rel='noopener';}}
       b.appendChild(el('span','ts-n',e.title));if(e.sub)b.appendChild(el('span','ts-s',e.sub));if(e.image){var im=el('img');im.src=e.image;im.alt='';b.appendChild(im);}r.appendChild(b);
       var t=e.copy||((e.kind==='site'||e.linkCopy)&&e.url);if(t){var c=el('button','ts-c',e.copy?'העתקה':'העתקת קישור');c.type='button';c.onclick=function(){copy(t,c);};r.appendChild(c);}
-      else if(e.image){var ci=el('button','ts-c','העתקה');ci.type='button';ci.setAttribute('aria-label','העתקת התמונה '+e.title);ci.onclick=function(){function end(x,ok){ci.textContent=x;if(ok)ci.classList.add('ok');setTimeout(function(){ci.textContent='העתקה';ci.classList.remove('ok');},ok?1600:3000);}copyImage(e.image).then(function(){end('הועתק',true);},function(){end('לחצי על התמונה');});};r.appendChild(ci);}
+      else if(e.image){var ci=el('button','ts-c','העתקה');ci.type='button';ci.setAttribute('aria-label','העתקת התמונה '+e.title);ci.onclick=function(){function end(x,ok){ci.textContent=x;if(ok)ci.classList.add('ok');setTimeout(function(){ci.textContent='העתקה';ci.classList.remove('ok');},ok?1600:3000);}ci.textContent='רגע...';copyImage(e.image).then(function(){end('הועתק',true);},function(){end('לחצי על התמונה');});};r.appendChild(ci);}
       return r;}
     function draw(){var words=norm(q.value).split(' ').filter(Boolean);out.textContent='';hidden.forEach(function(h){h.style.display=words.length?'none':'';});if(!words.length)return;
       var hit=D.map(function(e){return {e:e,s:score(e,words)};}).filter(function(x){return x.s;}),part=false;
