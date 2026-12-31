@@ -143,12 +143,14 @@
   <h1 class="page-title">קיצורי מקלדת / החלפת מלל</h1>
   <div class="page-sub">לחיצה על העיגול מעתיקה את הטקסט</div>
 
-  <div class="search"><input id="q" type="search" placeholder="חיפוש בקיצורים (למשל: בנק, סילבוס, ביטול)" autocomplete="off"></div>
+  <div class="search"><input id="q" type="search" placeholder="חיפוש: בנק, חוברות, תסריט מכירה, ביטול..." autocomplete="off"></div>
   <div id="list"></div>
-  <div class="no-results" id="none">לא נמצאו קיצורים מתאימים</div>
+  <div id="team-search"></div>
+  <div class="no-results" id="none">לא נמצאה תוצאה. נסי מילה אחרת.</div>
 </div>
 
-<script src="shortcuts-data.js"></script>
+<script src="shortcuts-data.js?v=3112"></script>
+<script src="team-search.js?v=1"></script>
 <script>
 
   const list = document.getElementById('list');
@@ -241,6 +243,7 @@
 
   const qEl = document.getElementById('q');
   const noneEl = document.getElementById('none');
+  let shownTexts = ITEMS.length;
   function applyFilter() {
     let shown = 0;
     list.querySelectorAll('.item').forEach(d => {
@@ -248,11 +251,14 @@
       d.style.display = ok ? '' : 'none';
       if (ok) shown++;
     });
-    noneEl.style.display = shown ? 'none' : 'block';
+    shownTexts = shown;
+    noneEl.style.display = shown || document.querySelector('.ts-r') ? 'none' : 'block';
   }
   qEl.addEventListener('input', applyFilter);
   const pre = new URLSearchParams(location.search).get('q');
-  if (pre) { qEl.value = pre; applyFilter(); }
+  if (pre) qEl.value = pre;
+  teamSearch({ input: qEl, noTexts: true, quiet: true, index: true, onDraw: n => { noneEl.style.display = shownTexts || n ? 'none' : 'block'; } });
+  if (pre) applyFilter();
 </script>
 </body>
 </html>
