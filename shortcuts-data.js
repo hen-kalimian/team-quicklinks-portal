@@ -58,7 +58,7 @@
     { cmd: '/סרטון הסבר הכנה', icon: 'video', text: "https://hen-kalimian.github.io/talkwithkids-training-links/prep-video.html" },
     { cmd: '/חוברות', icon: 'blocks', keywords: 'חוברת חוברות להורדה הורדה להוריד הדפסה להדפסה צבע צבעוני שחור לבן אותיות בקלות מספרים בקלות מודעות פונולוגית ושפה חתימה התחייבות', text: 'כאן תוכלי להוריד את החוברות:\nhttps://hen-kalimian.github.io/workbook-embed/bekalut/' },
     { cmd: '/סילבוס', icon: 'cap', link: 'https://www.talkwithkids.co.il/syllabus', linkLabel: 'העתקת קישור לסילבוס', text: 'זה הסילבוס לתוכנית ההכשרה המקצועית והעסקית: https://www.talkwithkids.co.il/syllabus\nואם תרצי את הפירוט המלא הוא נמצא כאן\nhttp://talkwithkids.co.il/sale1' },
-    { cmd: '/סילבוס הכנה', icon: 'blocks', link: 'https://hen-kalimian.github.io/talkwithkids-training-links/coursesyllabus.html', linkLabel: 'העתקת קישור לסילבוס ההכנה', text: 'זה הסילבוס של תוכנית ההכנה לכיתה א\': https://hen-kalimian.github.io/talkwithkids-training-links/coursesyllabus.html\nואם תרצי את הפירוט המלא הוא נמצא כאן\nhttp://talkwithkids.co.il/sale' },
+    { cmd: '/סילבוס הכנה', icon: 'blocks', link: 'https://www.talkwithkids.co.il/coursesyllabus', linkLabel: 'העתקת קישור לסילבוס ההכנה', text: 'זה הסילבוס של תוכנית ההכנה לכיתה א\': https://www.talkwithkids.co.il/coursesyllabus\nואם תרצי את הפירוט המלא הוא נמצא כאן\nhttp://talkwithkids.co.il/sale' },
     { cmd: '/כתובת', icon: 'globe', text: "הכתובת היא שיבת ציון 49 ראשון לציון, נכנסים בשער הקטן להולכי הרגל וממשיכים בשביל עד לבית האחרון בשביל (הבית השלישי)" },
   ];
 
